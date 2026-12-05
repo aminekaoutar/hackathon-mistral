@@ -68,8 +68,10 @@ the plan: which agent took each step, its input, output and duration.
   (`agents/store.py`, which uses the team user because the agent user cannot approve).
 - Without `MISTRAL_API_KEY` it runs offline: a simple router finds the item and store in the
   question and runs data, forecast, critic and drafter in that fixed order.
-- In ClickHouse mode the forecast agent reads `m5.forecasts` (model `naive_7d` by default).
-  Until Dev 2 writes those rows, the Critic rejects with "prevision vide".
+- The chat always reads live ClickHouse: the mock data in `agents/tools.py` only serves the
+  offline tests. The forecast agent reads `m5.forecasts` (model `naive_7d` by default), keeps only
+  the forecast window d_1914 to d_1941 and, for each day, the latest run. With no rows for a
+  series, the Critic rejects with "prevision vide".
 
 ## For Dev 4 (observability and demo)
 

@@ -1,7 +1,8 @@
 """Conversation en terminal avec l'orchestrateur.
 
     python -m agents.chat
-    TRACK1_SOURCE=clickhouse python -m agents.chat
+
+Le chat lit toujours les vraies tables ClickHouse (jamais le mock, garde pour les tests).
 
 Commandes : /approve RUN_ID, /reject RUN_ID (validation humaine), /reset, /quit.
 L'interface web est dans agents/app.py (streamlit run agents/app.py).
@@ -28,9 +29,10 @@ def afficher_tour(tour) -> None:
 
 
 def main() -> None:
+    os.environ["TRACK1_SOURCE"] = "clickhouse"
     o = Orchestrateur()
     mode = "offline (no MISTRAL_API_KEY)" if o.hors_ligne else f"Mistral {llm.modele()}"
-    print(f"Inventory desk. Mode: {mode}. Data: {os.environ.get('TRACK1_SOURCE', 'mock')}.")
+    print(f"Inventory desk. Mode: {mode}. Data: live ClickHouse.")
     print("Ask in free text, e.g. 'Should I reorder HOBBIES_1_001 at CA_1?'. /quit to leave.\n")
     while True:
         try:

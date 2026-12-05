@@ -120,11 +120,16 @@ def get_forecast(item_id: str, store_id: str, model: str = "naive_7d") -> dict[s
     Par defaut la prevision naive (baseline) ; passer model="timestral" une fois Timestral pret.
     """
     if _clickhouse():
+        # Fenetre d_1914..d_1941 seulement (la table garde aussi le holdout), et pour chaque
+        # jour la ligne du dernier run : plusieurs runs du meme modele ne s'additionnent pas.
         lignes = _client().query(
             """
-            SELECT d, q10, median, q90 FROM m5.forecasts
+            SELECT d, argMax(q10, created_at), argMax(median, created_at), argMax(q90, created_at)
+            FROM m5.forecasts
             WHERE item_id = {item:String} AND store_id = {store:String} AND model = {model:String}
-            ORDER BY d
+              AND toUInt16OrZero(substring(d, 3)) BETWEEN 1914 AND 1941
+            GROUP BY d
+            ORDER BY toUInt16OrZero(substring(d, 3))
             """,
             parameters={"item": item_id, "store": store_id, "model": model},
         ).result_rows

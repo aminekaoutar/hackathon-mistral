@@ -13,6 +13,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # streamlit lance ce fichier seul
+os.environ["TRACK1_SOURCE"] = "clickhouse"  # le chat lit toujours les vraies tables, jamais le mock
 
 import streamlit as st  # noqa: E402
 
@@ -41,12 +42,7 @@ def barre_laterale(o: Orchestrateur) -> None:
         st.header("📦 Inventory Desk")
         st.caption("Mistral × ClickHouse · M5 forecast window 2016-04-25 → 2016-05-22")
 
-        source = st.radio(
-            "Data source", ["mock", "clickhouse"],
-            index=0 if os.environ.get("TRACK1_SOURCE", "mock") != "clickhouse" else 1,
-            help="mock: fixed sample data, offline. clickhouse: live m5.* tables.",
-        )
-        os.environ["TRACK1_SOURCE"] = source
+        st.info("Data: live ClickHouse (m5.* tables)")
 
         if o.hors_ligne:
             st.warning("No MISTRAL_API_KEY: offline mode, fixed plan (data → forecast → critic → drafter).")
