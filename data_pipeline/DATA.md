@@ -5,7 +5,8 @@ Owner: Dev 1. Every query below was run on our database before being written her
 ## In 30 seconds
 
 - Everything is in the **`m5` database on our ClickHouse Cloud**. In Python:
-  `from ch import get_client` (file `track1/ch.py`). Test your access with `python track1/ch.py`.
+  `from data_pipeline.ch import get_client`, run from the repo root. Test your access with
+  `python data_pipeline/ch.py`.
 - **Train** on `sales_clean` (or slices of `sales_wide`). **Score the holdout** against `sales_daily`.
   **Score the final forecast** against `sales_test`, which no model or agent may read (rule A).
 - **Write** forecasts to `forecasts`, scores to `backtest`, agent outputs to `decisions`.
@@ -164,7 +165,7 @@ it only to score the final forecast after it is made.** The agent user is refuse
 | `approved` | Nullable(Bool) | **NULL = waiting for a human** (rule 5), then true or false |
 | `created_at` | DateTime | filled in for you |
 
-**`data_checks`**: Dev 1's 10 checks and 6 cleaning decisions, also in `track1/CLEANING.md`.
+**`data_checks`**: Dev 1's 10 checks and 6 cleaning decisions, also in `data_pipeline/CLEANING.md`.
 
 **`m5_scratch`** (database): free space to create test tables with `m5_team`.
 

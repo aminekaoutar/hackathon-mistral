@@ -1,7 +1,7 @@
 """Task 1.5: write submission.csv (id, F1..F28) from the forecast medians in m5.forecasts.
 
-    python track1/export_submission.py --model timestral-209M
-    python track1/export_submission.py --dummy     # test the export before Dev 2's forecasts exist
+    python data_pipeline/export_submission.py --model timestral-209M
+    python data_pipeline/export_submission.py --dummy     # test the export before Dev 2's forecasts exist
 
 The layout is the one of the old M5 sample_submission.csv: 60,980 rows and 29 columns.
 The 30,490 *_validation rows hold F1..F28 = d_1914..d_1941, in the row order of

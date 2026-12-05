@@ -1,6 +1,6 @@
 """Shared ClickHouse helpers for the Dev 1 scripts. All tables live in the m5 database.
 
-Test your connection with:  python track1/ch.py
+Test your connection with:  python data_pipeline/ch.py
 """
 
 import os
@@ -11,7 +11,7 @@ import clickhouse_connect
 
 REPO_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = REPO_DIR / "data"
-TRACK_DIR = Path(__file__).resolve().parent
+PIPELINE_DIR = Path(__file__).resolve().parent
 
 
 def load_env_file(path: Path = REPO_DIR / ".env") -> None:

@@ -1,6 +1,6 @@
 """Task 1.2: load the M5 CSV files from data/ into ClickHouse, following the team contract.
 
-    python track1/load_data.py
+    python data_pipeline/load_data.py
 
 Needs CLICKHOUSE_HOST, CLICKHOUSE_USER and CLICKHOUSE_PASSWORD. Creates the tables of
 schema.sql, then empties and refills the raw-data tables, so running it twice gives the same
@@ -15,7 +15,7 @@ import time
 import numpy as np
 import pandas as pd
 
-from ch import DATA_DIR, FIRST_DAY, LAST_TRAIN_D, TEST_DAYS, TRACK_DIR, d_to_date, get_client, run_sql_file
+from ch import DATA_DIR, FIRST_DAY, LAST_TRAIN_D, TEST_DAYS, PIPELINE_DIR, d_to_date, get_client, run_sql_file
 
 RAW_TABLES = ["sales_daily", "calendar", "prices", "series", "sales_wide", "sales_test", "weights"]
 ID_COLUMNS = ["item_id", "dept_id", "cat_id", "store_id", "state_id"]
@@ -120,7 +120,7 @@ def load_weights(client) -> int:
 def main() -> None:
     started = time.time()
     client = get_client()
-    run_sql_file(client, TRACK_DIR / "schema.sql")
+    run_sql_file(client, PIPELINE_DIR / "schema.sql")
     for table in RAW_TABLES:
         client.command(f"TRUNCATE TABLE m5.{table}")
     log("tables created, raw tables emptied", started)
@@ -142,7 +142,7 @@ def main() -> None:
     """).result_rows[0]
     names = ["sales_daily", "series", "calendar", "prices", "sales_test", "weights"]
     log("done: " + ", ".join(f"{name} {count:,}" for name, count in zip(names, counts)), started)
-    print("Next: python track1/checks.py")
+    print("Next: python data_pipeline/checks.py")
 
 
 if __name__ == "__main__":
