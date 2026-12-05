@@ -96,7 +96,8 @@ def _read_predictions(
                     f"Prediction row {row_number} has unknown item-store key: {key}"
                 )
             try:
-                day = int(row["d"])
+                day_value = row["d"]
+                day = int(day_value.removeprefix("d_"))
                 value = float(row["median"])
             except (TypeError, ValueError) as error:
                 raise ValueError(

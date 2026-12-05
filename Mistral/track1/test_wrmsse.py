@@ -107,8 +107,8 @@ class WrmsseTests(unittest.TestCase):
             ) as file:
                 writer = csv.writer(file)
                 writer.writerow(["item_id", "store_id", "d", "model", "median"])
-                writer.writerow(["FOODS_1_001", "CA_1", 8, "timestral-5M", 1])
-                writer.writerow(["FOODS_1_001", "CA_1", 9, "timestral-5M", 3])
+                writer.writerow(["FOODS_1_001", "CA_1", "d_8", "timestral-5M", 1])
+                writer.writerow(["FOODS_1_001", "CA_1", "d_9", "timestral-5M", 3])
 
             report = evaluate_wrmsse(
                 sales_path,
