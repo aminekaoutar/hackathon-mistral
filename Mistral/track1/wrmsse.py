@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Score the M5 7-day seasonal-naive baseline with validation WRMSSE weights."""
+"""Score the M5 seasonal-naive baseline or supplied forecasts with WRMSSE."""
 
 from __future__ import annotations
 
@@ -67,9 +67,69 @@ def _series_groups(
 def _aggregate(
     sales: np.ndarray, group_ids: np.ndarray, group_count: int
 ) -> np.ndarray:
-    aggregated = np.zeros((group_count, sales.shape[1]), dtype=np.int32)
+    dtype = np.result_type(sales.dtype, np.int32)
+    aggregated = np.zeros((group_count, sales.shape[1]), dtype=dtype)
     np.add.at(aggregated, group_ids, sales)
     return aggregated
+
+
+def _read_predictions(
+    predictions_path: Path,
+    weights: dict[tuple[str, str], float],
+    start_day: int,
+    horizon: int,
+) -> tuple[np.ndarray, str]:
+    series_index = {key: index for index, key in enumerate(weights)}
+    predictions = np.full((len(series_index), horizon), np.nan, dtype=np.float64)
+    model_names: set[str] = set()
+    with predictions_path.open(newline="", encoding="utf-8") as csv_file:
+        reader = csv.DictReader(csv_file)
+        required = {"item_id", "store_id", "d", "model", "median"}
+        if reader.fieldnames is None or not required.issubset(reader.fieldnames):
+            raise ValueError(
+                f"{predictions_path} must contain item_id, store_id, d, model, median"
+            )
+        for row_number, row in enumerate(reader, start=2):
+            key = (row["item_id"], row["store_id"])
+            if key not in series_index:
+                raise ValueError(
+                    f"Prediction row {row_number} has unknown item-store key: {key}"
+                )
+            try:
+                day = int(row["d"])
+                value = float(row["median"])
+            except (TypeError, ValueError) as error:
+                raise ValueError(
+                    f"Invalid day or median on prediction row {row_number}"
+                ) from error
+            if day < start_day or day >= start_day + horizon:
+                raise ValueError(
+                    f"Prediction day {day} is outside the expected window "
+                    f"{start_day}-{start_day + horizon - 1}"
+                )
+            if not np.isfinite(value):
+                raise ValueError(
+                    f"Non-finite median on prediction row {row_number}"
+                )
+            index = series_index[key]
+            offset = day - start_day
+            if not np.isnan(predictions[index, offset]):
+                raise ValueError(
+                    f"Duplicate prediction for {key} on d_{day}"
+                )
+            predictions[index, offset] = value
+            model_names.add(row["model"])
+
+    if len(model_names) != 1:
+        raise ValueError(
+            f"Predictions must use exactly one model name; found {sorted(model_names)}"
+        )
+    missing_count = int(np.isnan(predictions).sum())
+    if missing_count:
+        raise ValueError(
+            f"{predictions_path} is missing {missing_count} item-store-day predictions"
+        )
+    return predictions, next(iter(model_names))
 
 
 def _rmsse_scale(training_sales: np.ndarray) -> np.ndarray:
@@ -90,6 +150,7 @@ def evaluate_wrmsse(
     weights_path: Path = DEFAULT_WEIGHTS,
     train_days: int = 1885,
     horizon: int = 28,
+    predictions_path: Path | None = None,
 ) -> dict[str, Any]:
     if train_days < 7:
         raise ValueError("train_days must be at least 7 for a weekly baseline")
@@ -101,6 +162,15 @@ def evaluate_wrmsse(
     expected_series = len(weights_by_level[bottom_level])
     required_days = train_days + horizon
     bottom_sales = np.empty((expected_series, required_days), dtype=np.int32)
+    predictions = None
+    prediction_model = "naive_7d"
+    if predictions_path is not None:
+        predictions, prediction_model = _read_predictions(
+            predictions_path,
+            weights_by_level[bottom_level],
+            train_days + 1,
+            horizon,
+        )
     group_ids_by_level = {
         level: np.empty(expected_series, dtype=np.int32) for level in levels
     }
@@ -178,8 +248,16 @@ def evaluate_wrmsse(
         aggregated_actual = _aggregate(
             actual, group_ids_by_level[level], len(level_weights)
         )
-        baseline = aggregated_train[:, -7:]
-        forecast = baseline[:, np.arange(horizon) % 7]
+        if predictions is None:
+            baseline = aggregated_train[:, -7:]
+            forecast = baseline[:, np.arange(horizon) % 7]
+        else:
+            aggregated_predictions = _aggregate(
+                predictions[group_ids_by_level[level]],
+                group_ids_by_level[level],
+                len(level_weights),
+            )
+            forecast = aggregated_predictions
 
         scale = _rmsse_scale(aggregated_train)
         rmse = np.sqrt(
@@ -204,7 +282,7 @@ def evaluate_wrmsse(
         level_scores[level] = float(np.dot(level_weights, rmsse))
 
     return {
-        "model": "naive_7d",
+        "model": prediction_model,
         "train_end_day": train_days,
         "holdout_start_day": train_days + 1,
         "holdout_end_day": train_days + horizon,
@@ -225,12 +303,21 @@ def main() -> int:
     parser.add_argument("--weights", type=Path, default=DEFAULT_WEIGHTS)
     parser.add_argument("--train-days", type=int, default=1885)
     parser.add_argument("--horizon", type=int, default=28)
+    parser.add_argument(
+        "--predictions",
+        type=Path,
+        help="Long CSV of complete forecast medians from one model.",
+    )
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
 
     try:
         report = evaluate_wrmsse(
-            args.sales, args.weights, args.train_days, args.horizon
+            args.sales,
+            args.weights,
+            args.train_days,
+            args.horizon,
+            args.predictions,
         )
     except (OSError, ValueError) as error:
         print(f"WRMSSE evaluation failed: {error}", file=sys.stderr)
