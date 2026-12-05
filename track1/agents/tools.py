@@ -107,11 +107,12 @@ def get_price(item_id: str, store_id: str) -> dict[str, Any]:
             "sell_price": float(prix) if prix is not None else None}
 
 
-def get_forecast(item_id: str, store_id: str, model: str = "naive_7d") -> dict[str, Any]:
+def get_forecast(item_id: str, store_id: str, model: str | None = None) -> dict[str, Any]:
     """Quantiles q10, median, q90 par jour sur l'horizon de 28 jours, lus dans m5.forecasts.
 
     Par defaut la prevision naive (baseline) ; passer model="timestral" une fois Timestral pret.
     """
+    model = model or os.environ.get("TRACK1_MODEL", "naive_7d")
     if _clickhouse():
         lignes = _client().query(
             """
@@ -131,8 +132,9 @@ def get_forecast(item_id: str, store_id: str, model: str = "naive_7d") -> dict[s
     return {"item_id": item_id, "store_id": store_id, "model": "mock", "horizon": jours}
 
 
-def get_backtest_error(item_id: str, store_id: str, model: str = "naive_7d") -> dict[str, Any]:
+def get_backtest_error(item_id: str, store_id: str, model: str | None = None) -> dict[str, Any]:
     """Erreurs du dernier backtest pour cette serie, lues dans m5.backtest."""
+    model = model or os.environ.get("TRACK1_MODEL", "naive_7d")
     if not _clickhouse():
         return {"item_id": item_id, "store_id": store_id, "model": "mock",
                 "mae": 1.2, "rmse": 2.8, "wrmsse": None}
