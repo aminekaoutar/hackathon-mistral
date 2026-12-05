@@ -18,10 +18,10 @@ proxy metrics, not WRMSSE.
 
 ## Official M5 WRMSSE
 
-Install the numerical dependency and run the weighted score:
+Install the repo dependencies (from the workspace root) and run the weighted score:
 
 ```bash
-python3 -m pip install -r Mistral/track1/requirements.txt
+python3 -m pip install -r requirements.txt
 python3 -m Mistral.track1.wrmsse
 ```
 

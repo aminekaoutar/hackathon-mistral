@@ -1,4 +1,13 @@
-# Python 3.10 or newer
+# The whole repo, Python 3.11 or newer:  pip install -r requirements.txt
+
+# Data: ClickHouse tables and M5 files (data_pipeline/), agents and baseline (track1/)
 clickhouse-connect>=0.8
-pandas>=2.2
-numpy>=1.26
+pandas>=2.2.2  # first pandas release that works with numpy 2
+numpy>=2.0     # also the WRMSSE evaluation (Mistral/track1/)
+
+# LLM calls and tracing (observability/). Langfuse SDK v5 needs Python 3.11+
+mistralai>=3.11,<4
+langfuse>=5.3,<6
+
+# Timestral forecasts (Dev 2), pinned to the commit Dev 2 tested
+timestral @ git+https://github.com/mistralai/timestral.git@a534bdbd244d64f3d9d743f46c7bf6fc330ed4ff
