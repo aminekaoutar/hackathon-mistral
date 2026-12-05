@@ -1,0 +1,11 @@
+{
+  "model": "naive_7d",
+  "train_end_day": 1885,
+  "holdout_start_day": 1886,
+  "holdout_end_day": 1913,
+  "series_count": 30490,
+  "forecast_points": 853720,
+  "mae": 1.2323548704493277,
+  "rmse": 2.7594593733845554,
+  "metric_note": "MAE and RMSE are proxy metrics, not official WRMSSE."
+}
