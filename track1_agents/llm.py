@@ -23,7 +23,7 @@ from typing import Any
 
 URL = "https://api.mistral.ai/v1/chat/completions"
 DELAI_SECONDES = 30
-_ENV = Path(__file__).resolve().parents[2] / ".env"
+_ENV = Path(__file__).resolve().parents[1] / ".env"
 
 
 def _charger_env(chemin: Path = _ENV) -> None:

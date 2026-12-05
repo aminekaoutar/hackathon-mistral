@@ -3,7 +3,7 @@
 import math
 import unittest
 
-from inventory_desk.reorder_agents import critic, pipeline, rules, tools
+from track1_agents import critic, pipeline, rules, tools
 
 
 class TestCompute(unittest.TestCase):

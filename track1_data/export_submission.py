@@ -1,7 +1,7 @@
 """Task 1.5: write submission.csv (id, F1..F28) from the forecast medians in m5.forecasts.
 
-    python -m inventory_desk.clickhouse_data.export_submission --model timestral-209M
-    python -m inventory_desk.clickhouse_data.export_submission --dummy     # test the export before Dev 2's forecasts exist
+    python -m track1_data.export_submission --model timestral-209M
+    python -m track1_data.export_submission --dummy     # test the export before Dev 2's forecasts exist
 
 The layout is the one of the old M5 sample_submission.csv: 60,980 rows and 29 columns.
 The 30,490 *_validation rows hold F1..F28 = d_1914..d_1941, in the row order of
@@ -17,7 +17,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from inventory_desk.clickhouse_data.ch import DATA_DIR, LAST_TRAIN_D, N_SERIES, REPO_DIR, TEST_DAYS, d_to_date, get_client
+from track1_data.ch import DATA_DIR, LAST_TRAIN_D, N_SERIES, REPO_DIR, TEST_DAYS, d_to_date, get_client
 
 HORIZON = len(TEST_DAYS)
 F_COLUMNS = [f"F{h}" for h in range(1, HORIZON + 1)]

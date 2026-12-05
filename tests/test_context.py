@@ -4,7 +4,7 @@ import os
 import unittest
 from unittest import mock
 
-from inventory_desk.reorder_agents import pipeline, tools
+from track1_agents import pipeline, tools
 
 
 class TestPrixEtCA(unittest.TestCase):
