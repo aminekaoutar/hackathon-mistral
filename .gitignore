@@ -8,12 +8,12 @@ __pycache__/
 .env.*
 !.env.example
 
-# M5 CSV files (480 MB) are kept out of the repo: put them in data/ locally
-/data
+# M5 CSV files (480 MB) are kept out of the repo: put them in data/m5/ locally
+/data/m5/
 
 # M5 archive (50 MB) and local outputs
 m5.zip
-track1_agents/output/
+agents/output/
 
 # Claude Code worktrees
 .claude/

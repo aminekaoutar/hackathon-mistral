@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from track1_forecast.baseline import evaluate_csv, seasonal_naive
+from forecast.baseline import evaluate_csv, seasonal_naive
 
 
 class SeasonalNaiveTests(unittest.TestCase):

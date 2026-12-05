@@ -6,8 +6,8 @@ est ecrite dans un fichier JSON Lines local : c'est le substitut de la table
 avec leur motif, pour le rapport.
 
 Usage :
-    python -m track1_agents.batch --couples HOBBIES_1_001:CA_1 HOBBIES_1_002:CA_1
-    python -m track1_agents.batch --fichier couples.txt
+    python -m agents.batch --couples HOBBIES_1_001:CA_1 HOBBIES_1_002:CA_1
+    python -m agents.batch --fichier couples.txt
 """
 
 from __future__ import annotations
@@ -19,7 +19,7 @@ from pathlib import Path
 
 from . import pipeline
 
-SORTIE_DEFAUT = Path("track1_agents/output/decisions.jsonl")
+SORTIE_DEFAUT = Path("agents/output/decisions.jsonl")
 
 
 def lire_couples(args: argparse.Namespace) -> list[tuple[str, str]]:

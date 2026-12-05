@@ -4,7 +4,7 @@ import os
 import unittest
 from unittest import mock
 
-from track1_agents import pipeline, tools
+from agents import pipeline, tools
 
 
 class TestPrixEtCA(unittest.TestCase):

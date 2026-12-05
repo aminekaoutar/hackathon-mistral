@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Sequence
 
 
-# M5 CSV files: data/m5/ at the repo root (same as track1_data), or M5_DATA_DIR.
+# M5 CSV files: data/m5/ at the repo root (same as data), or M5_DATA_DIR.
 DATA_DIR = Path(os.environ.get("M5_DATA_DIR", Path(__file__).resolve().parents[1] / "data" / "m5"))
 DEFAULT_INPUT = DATA_DIR / "sales_train_validation.csv"
 

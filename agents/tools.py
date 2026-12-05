@@ -47,7 +47,7 @@ def _clickhouse() -> bool:
 
 def _client():
     # Import local : le mode mock ne demande pas clickhouse_connect.
-    from track1_data.ch import get_client
+    from data.ch import get_client
 
     return get_client(agent=True)
 

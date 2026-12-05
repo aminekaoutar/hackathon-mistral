@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from track1_agents import batch, llm, pipeline
+from agents import batch, llm, pipeline
 
 
 class TestRepliSansCle(unittest.TestCase):

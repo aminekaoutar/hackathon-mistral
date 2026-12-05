@@ -10,7 +10,7 @@ Run from the repo root. The M5 CSV files are read from `data/m5/`
 (`weights_validation.csv` included, from `m5.zip`); set `M5_DATA_DIR` to use another folder.
 
 ```bash
-python3 -m track1_forecast.baseline
+python3 -m forecast.baseline
 ```
 
 The forecast repeats the final seven training observations for each series.
@@ -22,7 +22,7 @@ proxy metrics, not WRMSSE.
 Run the weighted score (dependencies: the root requirements.txt):
 
 ```bash
-python3 -m track1_forecast.wrmsse
+python3 -m forecast.wrmsse
 ```
 
 For each of M5's 12 hierarchy levels, the implementation aggregates unit sales,
