@@ -14,8 +14,10 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import uuid
 from pathlib import Path
+from typing import Any
 
 from . import pipeline
 
@@ -42,6 +44,7 @@ def lancer(couples: list[tuple[str, str]], sortie: Path) -> dict[str, int]:
     lot = uuid.uuid4().hex[:8]
     reussis = 0
     echecs: list[dict[str, str]] = []
+    decisions: list[Any] = []
 
     with sortie.open("a", encoding="utf-8") as f:
         for item, magasin in couples:
@@ -52,11 +55,17 @@ def lancer(couples: list[tuple[str, str]], sortie: Path) -> dict[str, int]:
                 echecs.append({"item_id": item, "store_id": magasin, "motif": str(erreur)})
                 continue
             f.write(json.dumps(decision.as_dict(), ensure_ascii=False) + "\n")
+            decisions.append(decision)
             reussis += 1
 
     resume = {"lot": lot, "total": len(couples), "reussis": reussis, "echecs": len(echecs)}
     if echecs:
         resume["detail_echecs"] = echecs
+    if os.environ.get("TRACK1_SOURCE", "mock") == "clickhouse" and decisions:
+        # Chaque decision est aussi ecrite dans m5.decisions (approved reste NULL).
+        from . import store
+
+        resume["ecrites_clickhouse"] = store.enregistrer(decisions)
     print(json.dumps(resume, ensure_ascii=False, indent=2))
     return resume
 

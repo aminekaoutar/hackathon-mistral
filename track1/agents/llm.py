@@ -88,5 +88,6 @@ def rediger(faits: dict[str, Any]) -> str | None:
                 if isinstance(bloc, dict) and bloc.get("type") == "text"
             )
         return contenu.strip() or None
-    except (urllib.error.URLError, KeyError, IndexError, json.JSONDecodeError):
+    except (OSError, KeyError, IndexError, json.JSONDecodeError):
+        # OSError couvre URLError, les delais depasses (TimeoutError) et les coupures reseau.
         return None

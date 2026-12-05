@@ -113,16 +113,10 @@ def get_forecast(item_id: str, store_id: str, model: str = "naive_7d") -> dict[s
     Par defaut la prevision naive (baseline) ; passer model="timestral" une fois Timestral pret.
     """
     if _clickhouse():
-        lignes = _client().query(
-            """
-            SELECT d, q10, median, q90 FROM m5.forecasts
-            WHERE item_id = {item:String} AND store_id = {store:String} AND model = {model:String}
-            ORDER BY d
-            """,
-            parameters={"item": item_id, "store": store_id, "model": model},
-        ).result_rows
-        horizon = [{"d": d, "q10": float(a), "median": float(b), "q90": float(c)}
-                   for d, a, b, c in lignes]
+        # Lecture par le helper de Dev 2 (Mistral/track1/forecast_store.py), utilisateur agent.
+        from Mistral.track1.forecast_store import get_forecast as lire_prevision
+
+        horizon = lire_prevision(item_id, store_id, model=model)
         return {"item_id": item_id, "store_id": store_id, "model": model, "horizon": horizon}
 
     jours = []
@@ -136,21 +130,16 @@ def get_backtest_error(item_id: str, store_id: str, model: str = "naive_7d") -> 
     if not _clickhouse():
         return {"item_id": item_id, "store_id": store_id, "model": "mock",
                 "mae": 1.2, "rmse": 2.8, "wrmsse": None}
-    lignes = _client().query(
-        """
-        SELECT model, mae, rmse, wrmsse FROM m5.backtest
-        WHERE item_id = {item:String} AND store_id = {store:String} AND model = {model:String}
-        ORDER BY created_at DESC LIMIT 1
-        """,
-        parameters={"item": item_id, "store": store_id, "model": model},
-    ).result_rows
-    if not lignes:
+    # Lecture par le helper de Dev 2 : MAE/RMSE de la serie et WRMSSE global du modele.
+    from Mistral.track1.forecast_store import get_backtest_error as lire_backtest
+
+    try:
+        resultat = lire_backtest(item_id, store_id, model=model)
+        resultat["created_at"] = str(resultat["created_at"])  # texte, pour le journal JSON
+        return resultat
+    except LookupError:
         return {"item_id": item_id, "store_id": store_id, "model": model,
                 "mae": None, "rmse": None, "wrmsse": None}
-    nom, mae, rmse, wrmsse = lignes[0]
-    return {"item_id": item_id, "store_id": store_id, "model": nom,
-            "mae": float(mae), "rmse": float(rmse),
-            "wrmsse": float(wrmsse) if wrmsse is not None else None}
 
 
 def compute_order(
