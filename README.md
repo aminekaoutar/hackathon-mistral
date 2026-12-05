@@ -46,7 +46,30 @@ python -m forecast.wrmsse         # official WRMSSE
 
 # Dev 3: reorder agents (TRACK1_SOURCE=clickhouse for live data, mock otherwise)
 python -m agents.batch --couples HOBBIES_1_001:CA_1
+
+# Dev 3: free-text chat with the agents (Mistral orchestrator)
+streamlit run agents/app.py       # chat interface in the browser
+python -m agents.chat             # same thing in the terminal
 ```
+
+## Chat with the agents
+
+`agents/orchestrator.py` is the orchestrator of task 3.3. The user asks in free text
+("Should I reorder HOBBIES_1_001 at CA_1?", "why that rule?", "and at TX_2?"). Mistral Large
+(function calling, `MISTRAL_MODEL`) plans the steps and calls the four agents as tools:
+`ask_data_agent`, `ask_forecast_agent`, `run_critic`, `draft_decision`. Each answer shows
+the plan: which agent took each step, its input, output and duration.
+
+- Rule B: the LLM never computes. Quantities come from `compute_order` through `draft_decision`,
+  and the tools already return the totals and averages it quotes.
+- Rule 5: no tool can approve. A drafted order is saved with `approved = NULL`
+  (`agents/output/decisions.jsonl`, and `m5.decisions` when `TRACK1_SOURCE=clickhouse`).
+  Only a human approves it, with the button in the interface or `/approve RUN_ID` in the terminal
+  (`agents/store.py`, which uses the team user because the agent user cannot approve).
+- Without `MISTRAL_API_KEY` it runs offline: a simple router finds the item and store in the
+  question and runs data, forecast, critic and drafter in that fixed order.
+- In ClickHouse mode the forecast agent reads `m5.forecasts` (model `naive_7d` by default).
+  Until Dev 2 writes those rows, the Critic rejects with "prevision vide".
 
 ## For Dev 4 (observability and demo)
 

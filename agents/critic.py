@@ -25,6 +25,9 @@ def critiquer(horizon: list[dict], erreur: dict) -> Verdict:
     """Verifie l'ordre des quantiles jour par jour, puis l'erreur de backtest."""
     motifs: list[str] = []
 
+    if not horizon:
+        motifs.append("prevision vide : aucune ligne dans m5.forecasts pour ce modele")
+
     for jour in horizon:
         q10, med, q90 = jour["q10"], jour["median"], jour["q90"]
         if not (q10 <= med <= q90):

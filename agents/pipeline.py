@@ -3,10 +3,9 @@
 Chemin deterministe : les quatre agents appellent les outils dans l'ordre,
 le Critic peut renvoyer le plan une fois, puis le Drafter produit la decision.
 
-Le LLM (Mistral Large 4) n'est pas branche ici. Il remplacera uniquement les
-fonctions `planifier` et `rediger` ; les outils, la regle et le Critic
-restent les memes. Tant que le LLM n'est pas branche, `rediger` produit un
-texte fixe qui cite la regle et les chiffres calcules.
+Le LLM (Mistral) redige seulement le motif (`llm.rediger`) ; sans cle, un
+texte fixe cite la regle et les chiffres calcules. La conversation en texte
+libre passe par `agents.orchestrator`, qui appelle ces memes agents comme outils.
 """
 
 from __future__ import annotations
@@ -88,11 +87,12 @@ def agent_redacteur(
     regle = rules.choisir_regle(ca_horizon)
     stock = rules.stock_suppose(mediane_jour)
 
-    # Evenements et jours SNAP de la fenetre de prevision.
+    # Evenements et jours SNAP de la fenetre, SNAP de l'Etat du magasin (CA_1 -> snap_CA).
+    snap = f"snap_{store_id.split('_')[0]}"
     evenements = [
-        {"d": c["d"], "evenement": c["event_name_1"], "snap": bool(c["snap_CA"])}
+        {"d": c["d"], "evenement": c["event_name_1"], "snap": bool(c.get(snap))}
         for c in donnees["calendrier"]
-        if c.get("event_name_1") or c.get("snap_CA")
+        if c.get("event_name_1") or c.get(snap)
     ]
 
     commande = tools.compute_order(q90=q90, median=median, stock_assumed=stock, rule=regle)
