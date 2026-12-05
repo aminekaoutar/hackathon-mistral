@@ -22,13 +22,13 @@ and every Mistral call is traced in **Langfuse**.
 ```
 
 - **The LLM never computes a quantity** (our rule B). `compute_order` applies a fixed rule
-  (`track1/agents/rules.py`): cover the q90 when the forecast revenue over the 28 days is $500 or
+  (`agents/rules.py`): cover the q90 when the forecast revenue over the 28 days is $500 or
   more, the median otherwise.
 - **There is no stock data in M5.** Every decision uses an assumed opening stock of two weeks of
   median demand, stored in `decisions.stock_assumed` and stated in the reasoning (rule C).
 - **The agents' ClickHouse user** (`m5_agent`) cannot read the test window and cannot approve an
   order: ClickHouse refuses both, whatever the code does.
-- The plan is fixed in code (`track1/agents/pipeline.py`). Mistral Large writes the decision text
+- The plan is fixed in code (`agents/pipeline.py`). Mistral Large writes the decision text
   from the computed numbers.
 
 ## Backtest: holdout d_1886 to d_1913 (28 days the models never saw), 30,490 series
@@ -39,11 +39,11 @@ and every Mistral call is traced in **Langfuse**.
 | naive_7d_events (baseline + event effects) | 1.237 | 2.750 | 0.842 | |
 | timestral-5M | **0.933** | **2.163** | 4.729 | full history, zeros included |
 
-**timestral-209M on the 10 highest-revenue series** (`track1/forecast_clickhouse.py`): MAE from 2.8 to
+**timestral-209M on the 10 highest-revenue series** (`forecast/forecast_clickhouse.py`): MAE from 2.8 to
 20.2 units a day per series. 3 of the 10 series are under the Critic's MAE threshold (5).
 
 MAE and RMSE are proxies over every series and day. WRMSSE is the official M5 metric
-(`Mistral/track1/wrmsse.py`, 12 aggregation levels, `weights_validation.csv`).
+(`forecast/wrmsse.py`, 12 aggregation levels, `weights_validation.csv`).
 
 **How to read it.** Timestral beats the baseline on MAE and RMSE but is much worse on WRMSSE.
 Our hypothesis, not yet checked: the median under-forecasts slow-selling items, and that small
@@ -61,20 +61,24 @@ barely moves from the holdout), so we do not use it.
 | Rule | Where |
 |---|---|
 | 1. Timestral makes every forecast | `m5.forecasts`, `model` = `timestral-*`. Timestral-209M forecasts the 10 highest-revenue series and Timestral-5M was backtested on all 30,490. The agents' `get_forecast` uses Timestral first (`TRACK1_MODEL`) and says when it falls back to the baseline. `submission.csv` is still the baseline (naive_7d_events), because Timestral does not cover every series yet |
-| 2. Everything lands in ClickHouse | database `m5`: raw data, forecasts (with `created_at` and the model size in `model`), backtest, decisions, data checks. See `data_pipeline/DATA.md` |
+| 2. Everything lands in ClickHouse | database `m5`: raw data, forecasts (with `created_at` and the model size in `model`), backtest, decisions, data checks. See `data/DATA.md` |
 | 3. Everything shows up in Langfuse | `observability/` wraps every Mistral call: messages, tool calls, tokens, cost, latency |
 | 4. One backtest | the table above, holdout d_1886 to d_1913 |
-| 5. Nothing touches the real world unsupervised | `decisions.approved` stays NULL until a human approves (`data_pipeline/approve.py`). The agent user cannot approve |
+| 5. Nothing touches the real world unsupervised | `decisions.approved` stays NULL until a human approves (`data/approve.py`). The agent user cannot approve |
 | 6. Tell us what's new | everything here was written during the event on 5 December 2026. _If anything was prepared beforehand, list it here._ |
 
 ## Repository
 
 | Folder | Owner | What |
 |---|---|---|
-| `data_pipeline/` | Dev 1 | ClickHouse schema, M5 loading, 10 data checks, submission export, approvals. Start with `DATA.md` |
-| `Mistral/track1/` | Dev 2 | Timestral forecasts, seasonal-naive baseline, WRMSSE |
-| `track1/` | Dev 3 | the agents, the tools, the decision rule, the Critic, the batch runner |
+| `data/` | Dev 1 | ClickHouse schema, M5 loading, 10 data checks, submission export, approvals. Start with `DATA.md` |
+| `forecast/` | Dev 2 | Timestral forecasts, seasonal-naive baseline, WRMSSE |
+| `agents/` | Dev 3 | the agents, the tools, the decision rule, the Critic, the batch runner, the chat |
 | `observability/` | Dev 4 | Langfuse tracing |
+| `tests/` | all | offline tests: `python -m unittest discover -s tests -t .` |
+| `docs/` | all | the task list for the four devs |
+
+The M5 CSV files go in `data/m5/` (never committed; `M5_DATA_DIR` points elsewhere).
 
 ## Run it
 
@@ -83,38 +87,38 @@ python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env                       # then fill in the values shared privately
 
-python data_pipeline/ch.py                 # check the ClickHouse connection and list the tables
-python data_pipeline/load_data.py          # (Dev 1 only) load the M5 CSV files from data/
-python data_pipeline/checks.py             # data checks, written to m5.data_checks
+python data/ch.py                 # check the ClickHouse connection and list the tables
+python data/load_data.py          # (Dev 1 only) load the M5 CSV files from data/
+python data/checks.py             # data checks, written to m5.data_checks
 
-python -m track1.forecast_clickhouse --top 10 --write           # Timestral: backtest + forecast d_1914..d_1941
+python -m forecast.forecast_clickhouse --top 10 --write           # Timestral: backtest + forecast d_1914..d_1941
 
-python -m track1.calcul_commandes --model timestral-209M        # orders from the stored forecasts, no LLM
-TRACK1_SOURCE=clickhouse TRACK1_MODEL=timestral-209M python -m track1.agents.batch --couples HOBBIES_1_354:CA_1
+python -m agents.calcul_commandes --model timestral-209M        # orders from the stored forecasts, no LLM
+TRACK1_SOURCE=clickhouse TRACK1_MODEL=timestral-209M python -m agents.batch --couples HOBBIES_1_354:CA_1
 
-streamlit run track1/agents/app.py         # chat with the agents in free text (browser)
-python -m track1.agents.chat               # the same chat in the terminal
+streamlit run agents/app.py         # chat with the agents in free text (browser)
+python -m agents.chat               # the same chat in the terminal
 
-python data_pipeline/approve.py            # list the orders waiting for a human, then approve one
-python data_pipeline/export_submission.py --model naive_7d_events      # submission.csv
+python data/approve.py            # list the orders waiting for a human, then approve one
+python data/export_submission.py --model naive_7d_events      # submission.csv
 python -m observability.smoke_test         # one traced Mistral call
 ```
 
 ## Chat with the agents
 
-`track1/agents/orchestrator.py` lets a user ask in free text ("Should I reorder HOBBIES_1_001
+`agents/orchestrator.py` lets a user ask in free text ("Should I reorder HOBBIES_1_001
 at CA_1?", "why that rule?", "and at TX_2?"). Mistral Large (function calling, `MISTRAL_MODEL`)
 plans the steps and calls the four agents as tools: `ask_data_agent`, `ask_forecast_agent`,
 `run_critic`, `draft_decision`. Each answer shows the plan: which agent took each step, its input,
 output and duration. Each chat turn is traced in Langfuse (`observability/`).
 
-- The chat always reads live ClickHouse; the mock data in `track1/agents/tools.py` only serves the
+- The chat always reads live ClickHouse; the mock data in `agents/tools.py` only serves the
   offline tests. Forecasts are Timestral first, with the fallback models of `tools.get_forecast`.
 - Rule B: the LLM never computes. Quantities come from `compute_order` through `draft_decision`,
   and the tools already return the totals and averages it quotes.
 - Rule 5: no tool can approve. A drafted order lands in `m5.decisions` with `approved = NULL`
-  (and in `track1/agents/output/decisions.jsonl`). Only a human approves it: the button in the
-  chat, `/approve RUN_ID` in the terminal chat, or `data_pipeline/approve.py`.
+  (and in `agents/output/decisions.jsonl`). Only a human approves it: the button in the
+  chat, `/approve RUN_ID` in the terminal chat, or `data/approve.py`.
 - Without `MISTRAL_API_KEY` the chat runs offline: a simple router finds the item and store in
   the question and runs data, forecast, critic and drafter in that fixed order.
 
@@ -131,7 +135,7 @@ output and duration. Each chat turn is traced in Langfuse (`observability/`).
 
 Copy `.env.example` to `.env` at the repository root and fill in the values from your team. Keep
 `.env` local: it is ignored by Git and must never be committed or pasted into chat. The
-`data_pipeline` scripts read `.env` on their own. To load it into a terminal session for the other
+`data/` scripts read `.env` on their own. To load it into a terminal session for the other
 scripts:
 
 ```bash

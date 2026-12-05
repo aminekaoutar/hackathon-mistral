@@ -31,7 +31,7 @@ REDACTED = "[REDACTED]"
 def load_env_file(path: Path = REPO_DIR / ".env") -> None:
     """Read the KEY=VALUE lines of .env into os.environ. Variables already set in the shell win.
 
-    Same rules as data_pipeline/ch.py, so every script reads .env the same way.
+    Same rules as data/ch.py, so every script reads .env the same way.
     """
     if not path.exists():
         return

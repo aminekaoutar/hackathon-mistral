@@ -11,8 +11,12 @@ __pycache__/
 # Model weights are cached locally, never committed.
 *.safetensors
 
-# M5 CSV files (480 MB) are kept out of the repo: put them in data/ locally
-/data
+# M5 CSV files (480 MB) are kept out of the repo: put them in data/m5/ locally
+# (CSV files left directly in data/ are ignored too, and still found by data/ch.py)
+/data/m5/
+/data/*.csv
+/data/*.zip
+m5.zip
 
 # Local outputs of the agents and the chat (decisions.jsonl, approvals.jsonl)
-track1/agents/output/
+agents/output/
