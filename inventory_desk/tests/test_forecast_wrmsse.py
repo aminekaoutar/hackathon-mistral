@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from track3.forecast.wrmsse import evaluate_wrmsse
+from inventory_desk.forecast_evaluation.wrmsse import evaluate_wrmsse
 
 
 class WrmsseTests(unittest.TestCase):

@@ -1,6 +1,6 @@
-"""Task 1.2: load the M5 CSV files from data/ into ClickHouse, following the team contract.
+"""Task 1.2: load the M5 CSV files from data/m5/ (or M5_DATA_DIR) into ClickHouse, following the team contract.
 
-    python -m track3.data.load_data
+    python -m inventory_desk.clickhouse_data.load_data
 
 Needs CLICKHOUSE_HOST, CLICKHOUSE_USER and CLICKHOUSE_PASSWORD. Creates the tables of
 schema.sql, then empties and refills the raw-data tables, so running it twice gives the same
@@ -15,7 +15,7 @@ import time
 import numpy as np
 import pandas as pd
 
-from track3.data.ch import DATA_DIR, FIRST_DAY, LAST_TRAIN_D, TEST_DAYS, TRACK_DIR, d_to_date, get_client, run_sql_file
+from inventory_desk.clickhouse_data.ch import DATA_DIR, FIRST_DAY, LAST_TRAIN_D, TEST_DAYS, TRACK_DIR, d_to_date, get_client, run_sql_file
 
 RAW_TABLES = ["sales_daily", "calendar", "prices", "series", "sales_wide", "sales_test", "weights"]
 ID_COLUMNS = ["item_id", "dept_id", "cat_id", "store_id", "state_id"]
@@ -142,7 +142,7 @@ def main() -> None:
     """).result_rows[0]
     names = ["sales_daily", "series", "calendar", "prices", "sales_test", "weights"]
     log("done: " + ", ".join(f"{name} {count:,}" for name, count in zip(names, counts)), started)
-    print("Next: python -m track3.data.checks")
+    print("Next: python -m inventory_desk.clickhouse_data.checks")
 
 
 if __name__ == "__main__":

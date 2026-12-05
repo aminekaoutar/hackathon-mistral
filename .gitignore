@@ -13,7 +13,7 @@ __pycache__/
 
 # M5 archive (50 MB) and local outputs
 m5.zip
-track3/output/
+inventory_desk/output/
 
 # Claude Code worktrees
 .claude/

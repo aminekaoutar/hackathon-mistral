@@ -7,10 +7,10 @@ store everything in ClickHouse. Task list: `track1_tasks_4devs.pdf`.
 
 | Folder | Owner | What |
 |---|---|---|
-| `track3/data/` | Dev 1 | ClickHouse schema, loading, data checks (`CLEANING.md`), submission export |
-| `track3/forecast/` | Dev 2 | Seasonal-naive baseline, official WRMSSE, holdout scores (`*.json`) |
-| `track3/agents/` | Dev 3 | Tools, decision rule, Critic, pipeline, batch run |
-| `track3/tests/` | all | Offline tests (no network, no ClickHouse) |
+| `inventory_desk/clickhouse_data/` | Dev 1 | ClickHouse schema, loading, data checks (`CLEANING.md`), submission export |
+| `inventory_desk/forecast_evaluation/` | Dev 2 | Seasonal-naive baseline, official WRMSSE, holdout scores (`*.json`) |
+| `inventory_desk/reorder_agents/` | Dev 3 | Tools, decision rule, Critic, pipeline, batch run |
+| `inventory_desk/tests/` | all | Offline tests (no network, no ClickHouse) |
 
 ## Setup
 
@@ -23,11 +23,19 @@ mkdir -p data/m5 && unzip m5.zip -d data/m5   # M5 CSV files (or set M5_DATA_DIR
 ## Run (from the repo root)
 
 ```bash
-python -m unittest discover -s track3/tests -t .          # offline tests
-python -m track3.data.ch                                  # test the ClickHouse connection
-python -m track3.data.load_data && python -m track3.data.checks
-python -m track3.forecast.baseline                        # MAE / RMSE proxy
-python -m track3.forecast.wrmsse                          # official WRMSSE
-python -m track3.agents.batch --couples HOBBIES_1_001:CA_1   # TRACK1_SOURCE=clickhouse for live data
-python -m track3.data.export_submission --model timestral-209M
+# Offline tests (no network, no ClickHouse)
+python -m unittest discover -s inventory_desk/tests -t .
+
+# Dev 1: ClickHouse data
+python -m inventory_desk.clickhouse_data.ch                 # test the connection
+python -m inventory_desk.clickhouse_data.load_data          # create tables, load the CSVs
+python -m inventory_desk.clickhouse_data.checks             # data checks -> CLEANING.md
+python -m inventory_desk.clickhouse_data.export_submission --model timestral-209M
+
+# Dev 2: forecast evaluation
+python -m inventory_desk.forecast_evaluation.baseline       # MAE / RMSE proxy
+python -m inventory_desk.forecast_evaluation.wrmsse         # official WRMSSE
+
+# Dev 3: reorder agents (TRACK1_SOURCE=clickhouse for live data)
+python -m inventory_desk.reorder_agents.batch --couples HOBBIES_1_001:CA_1
 ```
