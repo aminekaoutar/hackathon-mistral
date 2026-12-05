@@ -8,3 +8,6 @@ numpy>=2.0     # also the WRMSSE evaluation (Mistral/track1/)
 # LLM calls and tracing (observability/). Langfuse SDK v5 needs Python 3.11+
 mistralai>=3.11,<4
 langfuse>=5.3,<6
+
+# Timestral forecasts (Mistral/track1/timestral_eval.py)
+timestral @ git+https://github.com/mistralai/timestral.git@a534bdbd244d64f3d9d743f46c7bf6fc330ed4ff
