@@ -1,6 +1,6 @@
 # The whole repo, Python 3.11 or newer:  pip install -r requirements.txt
 
-# Data: ClickHouse tables and M5 files (track1/)
+# Data: ClickHouse tables and M5 files (data_pipeline/), agents and baseline (track1/)
 clickhouse-connect>=0.8
 pandas>=2.2.2  # first pandas release that works with numpy 2
 numpy>=2.0     # also the WRMSSE evaluation (Mistral/track1/)

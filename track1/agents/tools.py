@@ -47,7 +47,8 @@ def _clickhouse() -> bool:
 
 def _client():
     # Import local : le mode mock ne demande pas clickhouse_connect.
-    from ..ch import get_client
+    # ch.py est dans data_pipeline/ depuis le renommage de Dev 1.
+    from data_pipeline.ch import get_client
 
     return get_client(agent=True)
 
