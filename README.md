@@ -92,10 +92,31 @@ python -m track1.forecast_clickhouse --top 10 --write           # Timestral: bac
 python -m track1.calcul_commandes --model timestral-209M        # orders from the stored forecasts, no LLM
 TRACK1_SOURCE=clickhouse TRACK1_MODEL=timestral-209M python -m track1.agents.batch --couples HOBBIES_1_354:CA_1
 
+streamlit run track1/agents/app.py         # chat with the agents in free text (browser)
+python -m track1.agents.chat               # the same chat in the terminal
+
 python data_pipeline/approve.py            # list the orders waiting for a human, then approve one
 python data_pipeline/export_submission.py --model naive_7d_events      # submission.csv
 python -m observability.smoke_test         # one traced Mistral call
 ```
+
+## Chat with the agents
+
+`track1/agents/orchestrator.py` lets a user ask in free text ("Should I reorder HOBBIES_1_001
+at CA_1?", "why that rule?", "and at TX_2?"). Mistral Large (function calling, `MISTRAL_MODEL`)
+plans the steps and calls the four agents as tools: `ask_data_agent`, `ask_forecast_agent`,
+`run_critic`, `draft_decision`. Each answer shows the plan: which agent took each step, its input,
+output and duration. Each chat turn is traced in Langfuse (`observability/`).
+
+- The chat always reads live ClickHouse; the mock data in `track1/agents/tools.py` only serves the
+  offline tests. Forecasts are Timestral first, with the fallback models of `tools.get_forecast`.
+- Rule B: the LLM never computes. Quantities come from `compute_order` through `draft_decision`,
+  and the tools already return the totals and averages it quotes.
+- Rule 5: no tool can approve. A drafted order lands in `m5.decisions` with `approved = NULL`
+  (and in `track1/agents/output/decisions.jsonl`). Only a human approves it: the button in the
+  chat, `/approve RUN_ID` in the terminal chat, or `data_pipeline/approve.py`.
+- Without `MISTRAL_API_KEY` the chat runs offline: a simple router finds the item and store in
+  the question and runs data, forecast, critic and drafter in that fixed order.
 
 ## Known limits
 

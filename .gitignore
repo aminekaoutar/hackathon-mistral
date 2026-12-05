@@ -13,3 +13,6 @@ __pycache__/
 
 # M5 CSV files (480 MB) are kept out of the repo: put them in data/ locally
 /data
+
+# Local outputs of the agents and the chat (decisions.jsonl, approvals.jsonl)
+track1/agents/output/

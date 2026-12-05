@@ -33,11 +33,13 @@ _MOCK_SALES = [
     for i in range(1886, 1913)
 ]
 _MOCK_CALENDAR = [
-    {"d": f"d_{i}", "date": "2016-04-25", "event_name_1": None, "snap_CA": 0}
+    {"d": f"d_{i}", "date": "2016-04-25", "event_name_1": None,
+     "snap_CA": 0, "snap_TX": 0, "snap_WI": 0}
     for i in range(1914, 1942)
 ]
 _MOCK_CALENDAR[5]["event_name_1"] = "Mothers day"
 _MOCK_CALENDAR[5]["snap_CA"] = 1
+_MOCK_CALENDAR[5]["snap_TX"] = 1
 _MOCK_PRIX = 2.5
 
 
@@ -78,15 +80,16 @@ def get_calendar(days: int = 28) -> list[dict[str, Any]]:
         return _MOCK_CALENDAR[:days]
     lignes = _client().query(
         """
-        SELECT d, date, event_name_1, snap_CA FROM m5.calendar
+        SELECT d, date, event_name_1, snap_CA, snap_TX, snap_WI FROM m5.calendar
         WHERE date BETWEEN {debut:Date} AND {fin:Date}
         ORDER BY date LIMIT {n:UInt32}
         """,
         parameters={"debut": DEBUT_FENETRE, "fin": FIN_FENETRE, "n": days},
     ).result_rows
     return [
-        {"d": d, "date": str(dt), "event_name_1": ev, "snap_CA": int(snap)}
-        for d, dt, ev, snap in lignes
+        {"d": d, "date": str(dt), "event_name_1": ev,
+         "snap_CA": int(ca), "snap_TX": int(tx), "snap_WI": int(wi)}
+        for d, dt, ev, ca, tx, wi in lignes
     ]
 
 

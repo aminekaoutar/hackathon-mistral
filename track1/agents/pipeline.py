@@ -88,11 +88,12 @@ def agent_redacteur(
     regle = rules.choisir_regle(ca_horizon)
     stock = rules.stock_suppose(mediane_jour)
 
-    # Evenements et jours SNAP de la fenetre de prevision.
+    # Evenements et jours SNAP de la fenetre, SNAP de l'Etat du magasin (CA_1 -> snap_CA).
+    snap = f"snap_{store_id.split('_')[0]}"
     evenements = [
-        {"d": c["d"], "evenement": c["event_name_1"], "snap": bool(c["snap_CA"])}
+        {"d": c["d"], "evenement": c["event_name_1"], "snap": bool(c.get(snap))}
         for c in donnees["calendrier"]
-        if c.get("event_name_1") or c.get("snap_CA")
+        if c.get("event_name_1") or c.get(snap)
     ]
 
     commande = tools.compute_order(q90=q90, median=median, stock_assumed=stock, rule=regle)
