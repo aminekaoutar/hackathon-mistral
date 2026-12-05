@@ -1,4 +1,7 @@
-"""Shared ClickHouse helpers for the Dev 1 scripts. All tables live in the m5 database."""
+"""Shared ClickHouse helpers for the Dev 1 scripts. All tables live in the m5 database.
+
+Test your connection with:  python track1/ch.py
+"""
 
 import os
 from datetime import date, timedelta
@@ -9,6 +12,20 @@ import clickhouse_connect
 REPO_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = REPO_DIR / "data"
 TRACK_DIR = Path(__file__).resolve().parent
+
+
+def load_env_file(path: Path = REPO_DIR / ".env") -> None:
+    """Read the KEY=VALUE lines of .env into os.environ. Variables already set in the shell win."""
+    if not path.exists():
+        return
+    for line in path.read_text().splitlines():
+        line = line.strip().removeprefix("export ")
+        if line and not line.startswith("#") and "=" in line:
+            key, value = line.split("=", 1)
+            os.environ.setdefault(key.strip(), value.strip().strip("\"'"))
+
+
+load_env_file()
 
 FIRST_DAY = date(2011, 1, 29)  # d_1
 N_SERIES = 30_490
@@ -39,3 +56,12 @@ def run_sql_file(client, path: Path) -> None:
         ).strip()
         if code:
             client.command(code)
+
+
+if __name__ == "__main__":
+    tables = get_client().query(
+        "SELECT name, total_rows FROM system.tables WHERE database = 'm5' ORDER BY name"
+    ).result_rows
+    print(f"Connected to {os.environ['CLICKHOUSE_HOST']} as {os.environ['CLICKHOUSE_USER']}.")
+    for name, rows in tables:
+        print(f"  m5.{name:<12} {'view' if rows is None else f'{rows:,} rows'}")

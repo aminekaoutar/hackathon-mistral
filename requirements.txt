@@ -1,0 +1,4 @@
+# Python 3.10 or newer
+clickhouse-connect>=0.8
+pandas>=2.2
+numpy>=1.26
