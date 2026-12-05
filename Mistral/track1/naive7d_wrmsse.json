@@ -1,0 +1,23 @@
+{
+  "model": "naive_7d",
+  "train_end_day": 1885,
+  "holdout_start_day": 1886,
+  "holdout_end_day": 1913,
+  "series_count": 30490,
+  "wrmsse": 0.9754465944485035,
+  "level_weighted_rmsse": {
+    "Level1": 0.667678997574433,
+    "Level2": 0.7257612933916244,
+    "Level3": 0.8251792479852456,
+    "Level4": 0.754313698595867,
+    "Level5": 0.9668474199781296,
+    "Level6": 0.8349746165670597,
+    "Level7": 0.97986511627893,
+    "Level8": 0.9214262958710779,
+    "Level9": 1.0262598701519754,
+    "Level10": 1.2970510220948461,
+    "Level11": 1.3203279920373487,
+    "Level12": 1.3856735628555026
+  },
+  "formula": "WRMSSE = mean across 12 levels of the level-weighted RMSSE; RMSSE = sqrt(mean squared holdout error / mean squared one-day training difference)."
+}
