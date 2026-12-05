@@ -3,10 +3,13 @@ __pycache__/
 *.py[oc]
 .venv/
 
-# Secrets (ClickHouse, Mistral, Langfuse keys): .env only, never committed
+# Secrets (ClickHouse, Mistral, Langfuse keys)
 .env
 .env.*
 !.env.example
+
+# Model weights are cached locally, never committed.
+*.safetensors
 
 # M5 CSV files (480 MB) are kept out of the repo: put them in data/ locally
 /data
