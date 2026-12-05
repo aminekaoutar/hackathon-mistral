@@ -1,0 +1,10 @@
+# Python
+__pycache__/
+*.py[oc]
+.venv/
+
+# Secrets (ClickHouse, Mistral, Langfuse keys): environment variables only
+.env
+
+# M5 CSV files (480 MB) are kept out of the repo: put them in data/ locally
+/data
