@@ -33,11 +33,15 @@ LAST_TRAIN_D = 1913  # sales_daily holds d_1 to d_1913
 TEST_DAYS = range(1914, 1942)  # d_1914 to d_1941, the test window (rule A)
 
 
-def get_client():
+def get_client(agent: bool = False):
+    """ClickHouse client. agent=True connects as the agents' user (CLICKHOUSE_AGENT_USER):
+    read-only, no access to sales_test (rule A), can add decisions but not approve them (rule 5).
+    Every agent tool must use agent=True."""
+    prefix = "CLICKHOUSE_AGENT_" if agent else "CLICKHOUSE_"
     return clickhouse_connect.get_client(
         host=os.environ["CLICKHOUSE_HOST"],
-        username=os.environ["CLICKHOUSE_USER"],
-        password=os.environ["CLICKHOUSE_PASSWORD"],
+        username=os.environ[prefix + "USER"],
+        password=os.environ[prefix + "PASSWORD"],
         secure=True,
         send_receive_timeout=900,
     )
@@ -65,3 +69,12 @@ if __name__ == "__main__":
     print(f"Connected to {os.environ['CLICKHOUSE_HOST']} as {os.environ['CLICKHOUSE_USER']}.")
     for name, rows in tables:
         print(f"  m5.{name:<12} {'view' if rows is None else f'{rows:,} rows'}")
+    if os.environ.get("CLICKHOUSE_AGENT_USER"):
+        agent = get_client(agent=True)
+        (sales,) = agent.query("SELECT count() FROM m5.sales_daily").result_rows[0]
+        try:
+            agent.query("SELECT count() FROM m5.sales_test")
+            rule_a = "PROBLEM: it can read sales_test"
+        except Exception:
+            rule_a = "it cannot read sales_test (rule A)"
+        print(f"Agent user {os.environ['CLICKHOUSE_AGENT_USER']}: reads sales_daily ({sales:,} rows), {rule_a}.")
