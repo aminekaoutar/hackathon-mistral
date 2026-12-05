@@ -1,5 +1,5 @@
 -- Track 1, task 1.1: the ClickHouse tables of the team contract, all in the m5 database.
--- Create and fill them with: python track1/load_data.py
+-- Create and fill them with: python -m track3.data.load_data
 --
 -- The seven contract tables are sales_daily, calendar, prices, forecasts, backtest,
 -- data_checks and decisions. Dev 1 also adds series, sales_wide, sales_test, weights and the

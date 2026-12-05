@@ -6,10 +6,11 @@ sales to make a forecast.
 
 ## Seasonal-naive baseline
 
-Run from the workspace root:
+Run from the repo root. The M5 CSV files are read from `data/m5/`
+(`weights_validation.csv` included, from `m5.zip`); set `M5_DATA_DIR` to use another folder.
 
 ```bash
-python3 Mistral/track1/baseline.py
+python3 -m track3.forecast.baseline
 ```
 
 The forecast repeats the final seven training observations for each series.
@@ -18,11 +19,10 @@ proxy metrics, not WRMSSE.
 
 ## Official M5 WRMSSE
 
-Install the numerical dependency and run the weighted score:
+Run the weighted score (dependencies: the root requirements.txt):
 
 ```bash
-python3 -m pip install -r Mistral/track1/requirements.txt
-python3 -m Mistral.track1.wrmsse
+python3 -m track3.forecast.wrmsse
 ```
 
 For each of M5's 12 hierarchy levels, the implementation aggregates unit sales,

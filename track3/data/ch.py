@@ -1,6 +1,6 @@
 """Shared ClickHouse helpers for the Dev 1 scripts. All tables live in the m5 database.
 
-Test your connection with:  python track1/ch.py
+Test your connection with:  python -m track3.data.ch
 """
 
 import os
@@ -9,9 +9,8 @@ from pathlib import Path
 
 import clickhouse_connect
 
-REPO_DIR = Path(__file__).resolve().parent.parent
-DATA_DIR = REPO_DIR / "data"
-TRACK_DIR = Path(__file__).resolve().parent
+REPO_DIR = Path(__file__).resolve().parents[2]  # track3/data/ch.py -> repo root
+TRACK_DIR = Path(__file__).resolve().parent  # track3/data: schema.sql and CLEANING.md
 
 
 def load_env_file(path: Path = REPO_DIR / ".env") -> None:
@@ -26,6 +25,9 @@ def load_env_file(path: Path = REPO_DIR / ".env") -> None:
 
 
 load_env_file()
+
+# The M5 CSV files. Default data/m5/ (shared with track3/forecast); set M5_DATA_DIR to override.
+DATA_DIR = Path(os.environ.get("M5_DATA_DIR", REPO_DIR / "data" / "m5"))
 
 FIRST_DAY = date(2011, 1, 29)  # d_1
 N_SERIES = 30_490
