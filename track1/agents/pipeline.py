@@ -51,7 +51,7 @@ def agent_donnees(item_id: str, store_id: str, trace: list) -> dict[str, Any]:
 def agent_prevision(item_id: str, store_id: str, trace: list) -> dict[str, Any]:
     """Forecast agent : quantiles et erreur de backtest."""
     prevision = tools.get_forecast(item_id, store_id)
-    erreur = tools.get_backtest_error(item_id, store_id)
+    erreur = tools.get_backtest_error(item_id, store_id, prevision.get("model"))  # meme modele que la prevision
     _etape(trace, "forecast", "get_forecast", f"{len(prevision['horizon'])} jours")
     _etape(trace, "forecast", "get_backtest_error", erreur)
     return {"horizon": prevision["horizon"], "erreur": erreur, "modele": prevision["model"]}

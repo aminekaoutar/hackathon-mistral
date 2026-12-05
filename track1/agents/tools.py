@@ -107,24 +107,44 @@ def get_price(item_id: str, store_id: str) -> dict[str, Any]:
             "sell_price": float(prix) if prix is not None else None}
 
 
-def get_forecast(item_id: str, store_id: str, model: str | None = None) -> dict[str, Any]:
-    """Quantiles q10, median, q90 par jour sur l'horizon de 28 jours, lus dans m5.forecasts.
+# Timestral d'abord (rule 1). TRACK1_MODEL choisit le modele ; sinon timestral-209M. Si la serie
+# n'a pas ce modele, on passe au suivant et la reponse dit quel modele a servi.
+MODELE_PAR_DEFAUT = os.environ.get("TRACK1_MODEL", "timestral-209M")
+MODELES_DE_SECOURS = ("timestral-209M", "timestral-5M", "naive_7d_events", "naive_7d")
 
-    Par defaut la prevision naive (baseline) ; passer model="timestral" une fois Timestral pret.
+
+def _modeles(model: str | None) -> list[str]:
+    demande = model or MODELE_PAR_DEFAUT
+    return [demande] + [m for m in MODELES_DE_SECOURS if m != demande]
+
+
+def get_forecast(item_id: str, store_id: str, model: str | None = None) -> dict[str, Any]:
+    """Quantiles q10, median, q90 par jour sur la fenetre d_1914..d_1941, lus dans m5.forecasts.
+
+    Par defaut Timestral (TRACK1_MODEL, sinon timestral-209M). Seul le dernier calcul de
+    chaque jour compte (argMax sur created_at). Si la serie n'a pas ce modele, on prend le suivant
+    de MODELES_DE_SECOURS et le champ "model" dit lequel a servi.
     """
-    model = model or os.environ.get("TRACK1_MODEL", "naive_7d")
     if _clickhouse():
-        lignes = _client().query(
-            """
-            SELECT d, q10, median, q90 FROM m5.forecasts
-            WHERE item_id = {item:String} AND store_id = {store:String} AND model = {model:String}
-            ORDER BY d
-            """,
-            parameters={"item": item_id, "store": store_id, "model": model},
-        ).result_rows
-        horizon = [{"d": d, "q10": float(a), "median": float(b), "q90": float(c)}
-                   for d, a, b, c in lignes]
-        return {"item_id": item_id, "store_id": store_id, "model": model, "horizon": horizon}
+        client = _client()
+        for candidat in _modeles(model):
+            lignes = client.query(
+                """
+                SELECT d, argMax(q10, created_at), argMax(median, created_at), argMax(q90, created_at)
+                FROM m5.forecasts
+                WHERE item_id = {item:String} AND store_id = {store:String} AND model = {model:String}
+                  AND toUInt16OrZero(substring(d, 3)) BETWEEN 1914 AND 1941
+                GROUP BY d ORDER BY d
+                """,
+                parameters={"item": item_id, "store": store_id, "model": candidat},
+            ).result_rows
+            if lignes:
+                horizon = [{"d": d, "q10": float(a), "median": float(b), "q90": float(c)}
+                           for d, a, b, c in lignes]
+                return {"item_id": item_id, "store_id": store_id, "model": candidat,
+                        "requested_model": model or MODELE_PAR_DEFAUT, "horizon": horizon}
+        return {"item_id": item_id, "store_id": store_id, "model": None,
+                "requested_model": model or MODELE_PAR_DEFAUT, "horizon": []}
 
     jours = []
     for i in range(1914, 1942):
@@ -133,26 +153,33 @@ def get_forecast(item_id: str, store_id: str, model: str | None = None) -> dict[
 
 
 def get_backtest_error(item_id: str, store_id: str, model: str | None = None) -> dict[str, Any]:
-    """Erreurs du dernier backtest pour cette serie, lues dans m5.backtest."""
-    model = model or os.environ.get("TRACK1_MODEL", "naive_7d")
+    """Erreurs du dernier backtest sur le holdout d_1886..d_1913, lues dans m5.backtest.
+
+    Meme ordre de modeles que get_forecast. "scope" vaut "series" pour l'erreur de cette serie,
+    "all" quand seule l'erreur globale du modele existe.
+    """
     if not _clickhouse():
         return {"item_id": item_id, "store_id": store_id, "model": "mock",
                 "mae": 1.2, "rmse": 2.8, "wrmsse": None}
-    lignes = _client().query(
-        """
-        SELECT model, mae, rmse, wrmsse FROM m5.backtest
-        WHERE item_id = {item:String} AND store_id = {store:String} AND model = {model:String}
-        ORDER BY created_at DESC LIMIT 1
-        """,
-        parameters={"item": item_id, "store": store_id, "model": model},
-    ).result_rows
-    if not lignes:
-        return {"item_id": item_id, "store_id": store_id, "model": model,
-                "mae": None, "rmse": None, "wrmsse": None}
-    nom, mae, rmse, wrmsse = lignes[0]
-    return {"item_id": item_id, "store_id": store_id, "model": nom,
-            "mae": float(mae), "rmse": float(rmse),
-            "wrmsse": float(wrmsse) if wrmsse is not None else None}
+    client = _client()
+    for candidat in _modeles(model):
+        lignes = client.query(
+            """
+            SELECT model, mae, rmse, wrmsse, item_id = 'ALL' FROM m5.backtest
+            WHERE model = {model:String} AND note LIKE 'holdout%'
+              AND ((item_id = {item:String} AND store_id = {store:String}) OR item_id = 'ALL')
+            ORDER BY item_id = 'ALL', created_at DESC LIMIT 1
+            """,
+            parameters={"item": item_id, "store": store_id, "model": candidat},
+        ).result_rows
+        if lignes:
+            nom, mae, rmse, wrmsse, global_ = lignes[0]
+            return {"item_id": item_id, "store_id": store_id, "model": nom,
+                    "scope": "all" if global_ else "series",
+                    "mae": float(mae), "rmse": float(rmse),
+                    "wrmsse": float(wrmsse) if wrmsse is not None else None}
+    return {"item_id": item_id, "store_id": store_id, "model": model or MODELE_PAR_DEFAUT,
+            "mae": None, "rmse": None, "wrmsse": None}
 
 
 def compute_order(
