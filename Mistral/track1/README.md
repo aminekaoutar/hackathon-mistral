@@ -79,3 +79,22 @@ python3 -m Mistral.track1.wrmsse \
 Model weights stay in the local Hugging Face cache and must not be committed.
 The Hackathon's ClickHouse SQL integration remains the production path; this
 CSV script is for a local inference/backtest and smoke test.
+
+## Publish the final forecast
+
+The holdout comparison favors `naive_7d` on official WRMSSE, so the final
+forecast can be generated without Timestral weights. From the repository root,
+publish the 28-day `d_1914`–`d_1941` forecast using only `sales_wide` history
+through `d_1913`:
+
+```bash
+python -m Mistral.track1.forecast_store \
+  --env-file /path/to/local/.env \
+  --output /tmp/naive7d-forecast.csv
+```
+
+The command writes 853,720 forecast rows to `m5.forecasts` and saves a local
+CSV copy. Keep that CSV out of Git. The `get_forecast(item_id, store_id)` and
+`get_backtest_error(item_id, store_id)` helpers use `get_client(agent=True)` by
+default. The latter returns per-series MAE/RMSE and the model-wide holdout
+WRMSSE for the Dev 3 tools.
